@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07101f">
+  <link rel="icon" href="./dhamm-ai-logo.png" type="image/png">
+  <title>ERIMS — Dhamm AI</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #78828f;
+      --line: #e3e7ec;
+      --paper: #fff;
+      --canvas: #f4f6f8;
+      --green: #a7df67;
+      --green-dark: #07101f;
+      --green-pale: #edf7df;
+      --amber: #a76b21;
+      --amber-pale: #fff4e3;
+      --red: #b3534d;
+      --red-pale: #fff0ee;
+      --shadow: 0 8px 26px rgb(22 51 44 / 5%);
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font-size: 14px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { min-height: 100vh; }
+    .sidebar {
+      width: 252px; position: fixed; inset: 0 auto 0 0; z-index: 4;
+      display: flex; flex-direction: column; padding: 22px 15px 16px;
+      background: #07101f; border-right: 1px solid #18243a; color: #f7f9fc;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 2px 9px 26px; }
+    .brand-mark {
+      width: 38px; height: 38px; display: grid; place-items: center;
+      overflow: hidden;
+    }
+    .brand-mark img { width: 38px; height: 38px; object-fit: contain; }
+    .brand-name { color: #f7f9fc; font-size: 16px; font-weight: 750; letter-spacing: -.02em; }
+    .brand-name span { color: var(--green); }
+    .brand-sub { margin-top: 3px; color: #99a5b5; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
+    .workspace-label { padding: 0 10px 8px; color: #98a4a8; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .workspace-switch {
+      width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px;
+      border: 1px solid #26334a; border-radius: 10px; background: #101a2d; color: #f7f9fc; text-align: left;
+    }
+    .workspace-avatar { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 8px; background: var(--green); color: #07101f; font-weight: 800; }
+    .workspace-copy { min-width: 0; flex: 1; }
+    .workspace-title { font-size: 12px; font-weight: 650; }
+    .workspace-meta { margin-top: 2px; color: #99a5b5; font-size: 10px; }
+    .nav-section { margin: 26px 0 8px; padding: 0 10px; color: #758399; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 4px; }
+    .nav-item {
+      width: 100%; display: flex; align-items: center; gap: 11px; padding: 10px 11px;
+      border: 0; border-radius: 8px; color: #aab4c2; background: transparent; text-align: left;
+      transition: background .16s, color .16s;
+    }
+    .nav-item:hover { background: #152137; color: #fff; }
+    .nav-item.active { color: #07101f; background: var(--green); font-weight: 700; }
+    .nav-icon { width: 17px; color: currentColor; text-align: center; font-size: 15px; }
+    .nav-badge { margin-left: auto; padding: 2px 6px; border-radius: 10px; color: var(--amber); background: var(--amber-pale); font-size: 10px; font-weight: 700; }
+    .sidebar-bottom { margin-top: auto; }
+    .privacy-card { padding: 12px; border: 1px solid #26334a; border-radius: 10px; background: #101a2d; }
+    .privacy-title { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; }
+    .privacy-copy { margin-top: 7px; color: #99a5b5; font-size: 10px; line-height: 1.55; }
+    .user-row { display: flex; align-items: center; gap: 9px; margin-top: 15px; padding: 12px 4px 0; border-top: 1px solid #26334a; }
+    .user-avatar { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 50%; color: #07101f; background: var(--green); font-size: 11px; font-weight: 800; }
+    .user-name { color: #f7f9fc; font-size: 11px; font-weight: 650; }
+    .user-role { margin-top: 3px; color: #99a5b5; font-size: 10px; }
+    main { min-height: 100vh; margin-left: 252px; }
+    .topbar {
+      height: 64px; display: flex; align-items: center; justify-content: space-between;
+      padding: 0 36px; border-bottom: 1px solid var(--line); background: rgb(255 255 255 / 84%);
+    }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .crumb strong { color: var(--ink); font-weight: 650; }
+    .top-actions { display: flex; align-items: center; gap: 11px; }
+    .top-date { color: var(--muted); font-size: 11px; }
+    .icon-button { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; color: #68787d; background: #fff; }
+    .content { max-width: 1400px; margin: 0 auto; padding: 31px 36px 54px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+    .eyebrow { margin-bottom: 7px; color: #719d40; font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: 25px; line-height: 1.2; letter-spacing: -.045em; }
+    .subheading { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 37px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px; color: #53656b; background: #fff; font-size: 11px; font-weight: 650; transition: .15s ease; }
+    .btn:hover { border-color: #b9cbc3; background: #f9fbfa; }
+    .btn-primary { border-color: var(--green); color: #07101f; background: var(--green); }
+    .btn-primary:hover { border-color: #93cb55; color: #07101f; background: #93cb55; }
+    .btn-small { min-height: 30px; padding: 0 10px; font-size: 10px; }
+    .btn-quiet { border: 0; color: var(--green); background: transparent; }
+    .banner {
+      display: flex; align-items: center; gap: 11px; margin-bottom: 20px; padding: 11px 14px;
+      border: 1px solid #e8dfcb; border-radius: 9px; color: #745d37; background: #fcf8ef;
+      font-size: 11px; line-height: 1.5;
+    }
+    .banner strong { color: #5f4b2d; }
+    .banner-icon { flex: 0 0 auto; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 17px; }
+    .card { border: 1px solid var(--line); border-radius: 11px; background: var(--paper); box-shadow: var(--shadow); }
+    .stat-card { min-height: 118px; padding: 16px 17px; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; }
+    .stat-label { color: var(--muted); font-size: 11px; font-weight: 550; }
+    .stat-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: var(--green); background: var(--green-pale); }
+    .stat-value { margin-top: 12px; font-size: 25px; font-weight: 720; letter-spacing: -.05em; }
+    .stat-foot { display: flex; align-items: center; gap: 5px; margin-top: 4px; color: #89969a; font-size: 10px; }
+    .stat-foot .good { color: var(--green); font-weight: 650; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, .9fr); gap: 16px; }
+    .card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 17px 18px 13px; }
+    .card-title { font-size: 12px; font-weight: 700; }
+    .card-subtitle { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .pipeline { padding: 8px 18px 17px; }
+    .pipeline-step { display: flex; align-items: center; gap: 12px; min-height: 47px; }
+    .step-dot { width: 27px; height: 27px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 50%; border: 1px solid #dfe8e3; color: var(--green); background: #f3f8f5; font-size: 10px; font-weight: 700; }
+    .step-line { width: 1px; height: 19px; margin-left: 13px; border-left: 1px dashed #d4dfd9; }
+    .step-copy { flex: 1; }
+    .step-name { font-size: 11px; font-weight: 650; }
+    .step-detail { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .step-state { color: #8a9698; font-size: 10px; }
+    .step-state.done { color: var(--green); }
+    .queue-list { padding: 0 17px 8px; }
+    .queue-item { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid #f0f3f2; }
+    .queue-mark { width: 31px; height: 31px; display: grid; place-items: center; border-radius: 8px; color: var(--amber); background: var(--amber-pale); font-size: 11px; }
+    .queue-copy { min-width: 0; flex: 1; }
+    .queue-title { overflow: hidden; color: #3c4d53; font-size: 10px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .queue-meta { margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .quality-row { display: flex; align-items: center; gap: 11px; padding: 14px 18px 17px; border-top: 1px solid var(--line); }
+    .quality-ring { width: 42px; height: 42px; display: grid; place-items: center; border: 4px solid #deece5; border-right-color: var(--green); border-radius: 50%; color: var(--green-dark); font-size: 10px; font-weight: 750; }
+    .quality-label { font-size: 10px; font-weight: 650; }
+    .quality-meta { margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr); gap: 16px; margin-top: 16px; }
+    .activity-list { padding: 2px 18px 12px; }
+    .activity { display: flex; gap: 10px; padding: 10px 0; }
+    .activity-dot { width: 7px; height: 7px; flex: 0 0 auto; margin: 4px 2px 0; border-radius: 50%; background: #82a795; }
+    .activity-text { color: #52636a; font-size: 10px; line-height: 1.5; }
+    .activity-text strong { color: #30434a; font-weight: 650; }
+    .activity-time { margin-top: 3px; color: #9aa5a7; font-size: 9px; }
+    .booth-summary { padding: 0 18px 16px; }
+    .booth-line { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-top: 1px solid #f0f3f2; color: #5a6b70; font-size: 10px; }
+    .booth-line strong { color: #30434a; font-size: 10px; }
+    .table-card { overflow: hidden; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 13px 17px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .search-wrap { position: relative; flex: 1 1 220px; }
+    .search-wrap input { width: 100%; height: 35px; padding: 0 12px 0 34px; border: 1px solid var(--line); border-radius: 8px; outline: 0; color: var(--ink); background: #fff; font-size: 11px; }
+    .search-wrap input:focus, select:focus { border-color: #89aa9a; box-shadow: 0 0 0 3px rgb(46 113 94 / 8%); }
+    .search-symbol { position: absolute; top: 9px; left: 11px; color: #8b999d; font-size: 13px; }
+    select { height: 35px; padding: 0 27px 0 10px; border: 1px solid var(--line); border-radius: 8px; outline: 0; color: #53656b; background: #fff; font-size: 10px; }
+    .record-count { margin-left: auto; color: var(--muted); font-size: 10px; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th { padding: 11px 15px; color: #8b989c; background: #fbfcfb; font-size: 9px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
+    td { padding: 12px 15px; border-top: 1px solid #f0f3f2; color: #54666d; font-size: 10px; white-space: nowrap; }
+    tbody tr { cursor: pointer; transition: background .12s; }
+    tbody tr:hover { background: #fafcfb; }
+    .person-cell { display: flex; align-items: center; gap: 9px; }
+    .person-initials { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: #456a5c; background: #eaf1ed; font-size: 9px; font-weight: 700; }
+    .person-name { color: #293d44; font-size: 10px; font-weight: 650; }
+    .person-detail { margin-top: 3px; color: #97a2a4; font-size: 9px; }
+    .mono { color: #64757b; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 9px; }
+    .status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 12px; font-size: 9px; font-weight: 650; }
+    .status::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .status.verified { color: #34745d; background: #edf6f1; }
+    .status.review { color: #a36a22; background: #fff4e3; }
+    .status.flagged { color: #b3534d; background: #fff0ee; }
+    .pagination { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; }
+    .pagination-actions { display: flex; gap: 6px; }
+    .pagination-actions button { min-width: 27px; height: 26px; border: 1px solid var(--line); border-radius: 6px; color: #627278; background: #fff; font-size: 10px; }
+    .pagination-actions button.selected { border-color: var(--green); color: #fff; background: var(--green); }
+    .upload-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(250px, .8fr); gap: 16px; }
+    .drop-zone { margin: 17px; padding: 31px 18px; border: 1px dashed #b9ccc2; border-radius: 10px; background: #fafcfb; text-align: center; transition: background .15s, border-color .15s; }
+    .drop-zone.dragover { border-color: var(--green); background: var(--green-pale); }
+    .upload-symbol { width: 45px; height: 45px; display: grid; place-items: center; margin: 0 auto 12px; border-radius: 13px; color: var(--green); background: var(--green-pale); font-size: 20px; }
+    .drop-title { font-size: 13px; font-weight: 700; }
+    .drop-copy { margin: 6px 0 15px; color: var(--muted); font-size: 10px; }
+    .file-hint { margin-top: 10px; color: #98a3a5; font-size: 9px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 17px 18px; }
+    .field label { display: block; margin-bottom: 6px; color: #718086; font-size: 10px; font-weight: 650; }
+    .field input, .field select { width: 100%; height: 35px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; outline: 0; color: #52646b; background: #fff; font-size: 10px; }
+    .field.full { grid-column: 1 / -1; }
+    .file-list { margin: 0 17px 17px; }
+    .file-row { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+    .file-row + .file-row { margin-top: 7px; }
+    .file-icon { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 7px; color: #a7554e; background: #fff0ee; font-size: 9px; font-weight: 750; }
+    .file-copy { min-width: 0; flex: 1; }
+    .file-name { overflow: hidden; font-size: 10px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .file-size { margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .file-status { color: var(--green); font-size: 9px; }
+    .note-card { padding: 15px; }
+    .note-icon { margin-bottom: 10px; color: var(--green); font-size: 18px; }
+    .note-card h3 { margin: 0; font-size: 11px; }
+    .note-card p { margin: 7px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .note-card + .note-card { margin-top: 12px; }
+    .review-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
+    .review-document { min-height: 450px; display: grid; place-items: center; padding: 24px; background: #f0f3f1; }
+    .mock-page { width: min(100%, 530px); padding: 23px; border: 1px solid #e6e9e7; background: #fff; box-shadow: 0 8px 28px rgb(35 54 48 / 9%); }
+    .mock-page-heading { padding-bottom: 12px; border-bottom: 1px solid #dde4e0; text-align: center; }
+    .mock-page-heading strong { display: block; font-size: 10px; }
+    .mock-page-heading span { display: block; margin-top: 4px; color: #84918f; font-size: 8px; }
+    .mock-record { position: relative; display: grid; grid-template-columns: 1fr 54px; gap: 9px; margin-top: 11px; padding: 10px; border: 1px solid #dfe8e3; border-radius: 5px; }
+    .mock-record.low { border-color: #e9c88f; background: #fffcf6; }
+    .mock-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 12px; }
+    .mock-field span { display: block; color: #98a3a2; font-size: 7px; text-transform: uppercase; }
+    .mock-field strong { display: block; margin-top: 3px; color: #3a4d4d; font-size: 8px; font-weight: 650; }
+    .mock-photo { min-height: 54px; display: grid; place-items: center; border-radius: 4px; color: #879691; background: #edf1ef; font-size: 17px; }
+    .record-number { position: absolute; top: -6px; left: -6px; width: 15px; height: 15px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: var(--green); font-size: 8px; }
+    .record-number.warn { background: var(--amber); }
+    .review-form { padding: 0 15px 16px; }
+    .review-progress { padding: 0 15px 15px; color: var(--muted); font-size: 10px; }
+    .progress-bar { height: 5px; margin-top: 8px; overflow: hidden; border-radius: 5px; background: #edf1ef; }
+    .progress-bar span { display: block; width: 68%; height: 100%; border-radius: inherit; background: var(--green); }
+    .review-actions { display: flex; gap: 7px; padding: 12px 15px 0; border-top: 1px solid var(--line); }
+    .review-actions .btn { flex: 1; }
+    .report-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 13px; margin-bottom: 17px; }
+    .report-card { padding: 16px; }
+    .report-number { margin-top: 12px; font-size: 22px; font-weight: 720; letter-spacing: -.04em; }
+    .report-caption { margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .bar-chart { display: flex; align-items: end; gap: 9px; height: 128px; padding: 15px 6px 0; }
+    .bar-col { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: end; height: 100%; gap: 6px; color: #94a0a2; font-size: 8px; }
+    .bar { width: min(100%, 28px); min-height: 6px; border-radius: 4px 4px 1px 1px; background: #a9c5b7; }
+    .bar.current { background: var(--green); }
+    .empty { padding: 28px 16px; color: var(--muted); text-align: center; font-size: 11px; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; padding: 20px; background: rgb(23 42 50 / 38%); }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(100%, 480px); overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; box-shadow: 0 18px 60px rgb(0 0 0 / 18%); }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
+    .modal-title { font-size: 14px; font-weight: 700; }
+    .modal-close { border: 0; color: #7d8b8e; background: transparent; font-size: 18px; }
+    .modal-body { padding: 18px 20px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .detail-item span { display: block; color: var(--muted); font-size: 9px; }
+    .detail-item strong { display: block; margin-top: 4px; color: #3b4e54; font-size: 11px; font-weight: 650; }
+    .toast { position: fixed; right: 24px; bottom: 22px; z-index: 20; max-width: 340px; padding: 12px 16px; transform: translateY(12px); border: 1px solid #d8e6de; border-radius: 9px; color: #315c4d; background: #fff; box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: .2s ease; font-size: 11px; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .mobile-menu { display: none; }
+    @media (max-width: 1000px) {
+      .sidebar { width: 218px; }
+      main { margin-left: 218px; }
+      .content { padding-right: 23px; padding-left: 23px; }
+      .topbar { padding: 0 23px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .dashboard-grid, .lower-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .sidebar { width: 252px; transform: translateX(-100%); transition: transform .2s ease; box-shadow: 12px 0 30px rgb(0 0 0 / 8%); }
+      .sidebar.open { transform: translateX(0); }
+      main { margin-left: 0; }
+      .mobile-menu { display: grid; }
+      .topbar { height: 56px; padding: 0 15px; }
+      .content { padding: 23px 15px 38px; }
+      .top-date { display: none; }
+      .page-heading { align-items: flex-start; }
+      .page-heading h1 { font-size: 21px; }
+      .page-heading > .btn { min-height: 34px; padding: 0 9px; font-size: 10px; }
+      .stats { gap: 9px; }
+      .stat-card { min-height: 108px; padding: 13px; }
+      .stat-value { font-size: 22px; }
+      .upload-grid, .review-layout { grid-template-columns: 1fr; }
+      .review-layout > .card:last-child { order: -1; }
+      .report-grid { grid-template-columns: 1fr; }
+      .toolbar { align-items: stretch; }
+      .toolbar select { flex: 1; }
+      .record-count { width: 100%; margin: 0; }
+      .banner { align-items: flex-start; }
+    }
+    @media print {
+      .sidebar, .topbar, .page-heading .btn, .toolbar, .pagination, .banner, .toast, .modal-backdrop { display: none !important; }
+      main { margin: 0; }
+      .content { max-width: none; padding: 0; }
+      .page { display: none !important; }
+      #page-records { display: block !important; }
+      .card { box-shadow: none; }
+      .table-card { border: 0; }
+      th, td { padding: 7px; color: #222; font-size: 9px; }
+      .print-disclaimer { display: block !important; margin: 10px 0; font-size: 10px; }
+    }
+    .print-disclaimer { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark"><img src="./dhamm-ai-logo.png" alt="Dhamm AI"></div>
+        <div><div class="brand-name">dhamm<span>.ai</span></div><div class="brand-sub">ERIMS · Electoral intelligence</div></div>
+      </div>
+      <div class="workspace-label">Workspace</div>
+      <button class="workspace-switch" id="workspaceButton" aria-label="Current workspace">
+        <span class="workspace-avatar">DA</span>
+        <span class="workspace-copy"><span class="workspace-title">Dhamm AI</span><span class="workspace-meta">ERIMS workspace</span></span>
+        <span aria-hidden="true">⌄</span>
+      </button>
+      <div class="nav-section">Workspace</div>
+      <nav class="nav-list" aria-label="Main navigation">
+        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">⌂</span>Dashboard</button>
+        <button class="nav-item" data-page="upload"><span class="nav-icon">↑</span>Upload electoral roll</button>
+        <button class="nav-item" data-page="documents"><span class="nav-icon">▤</span>Documents</button>
+        <button class="nav-item" data-page="review"><span class="nav-icon">☷</span>OCR review<span class="nav-badge">12</span></button>
+        <button class="nav-item" data-page="records"><span class="nav-icon">♙</span>Elector database</button>
+        <button class="nav-item" data-page="reports"><span class="nav-icon">▥</span>Print &amp; reports</button>
+      </nav>
+      <div class="nav-section">Administration</div>
+      <nav class="nav-list" aria-label="Administration">
+        <button class="nav-item" data-page="audit"><span class="nav-icon">◷</span>Verification &amp; audit</button>
+        <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>Settings</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-card">
+          <div class="privacy-title"><span>◈</span> Private by design</div>
+          <div class="privacy-copy">This prototype runs in your browser. Demo records are fictional; selected files are not uploaded or sent anywhere.</div>
+        </div>
+        <div class="user-row">
+          <div class="user-avatar">AS</div>
+          <div><div class="user-name">Atharva Sawant</div><div class="user-role">Workspace administrator</div></div>
+          <span style="margin-left:auto;color:#95a1a3">⋯</span>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px">
+          <button class="icon-button mobile-menu" id="menuButton" aria-label="Open menu">☰</button>
+          <div class="crumb">Dhamm AI <span style="padding:0 6px;color:#b5bfbe">/</span> <strong id="breadcrumb">ERIMS Dashboard</strong></div>
+        </div>
+        <div class="top-actions">
+          <span class="top-date">Last synced just now</span>
+          <button class="icon-button" id="helpButton" aria-label="Help">?</button>
+          <div class="user-avatar" aria-label="Atharva Sawant">AS</div>
+        </div>
+      </header>
+      <div class="content">
+        <section class="page active" id="page-dashboard">
+          <div class="page-heading">
+            <div><div class="eyebrow">Monday, 22 December 2026</div><h1>Good morning, Atharva</h1><p class="subheading">Here’s an overview of your electoral roll workspace.</p></div>
+            <button class="btn btn-primary" data-go="upload"><span>＋</span> Upload electoral roll</button>
+          </div>
+          <div class="banner"><span class="banner-icon">ⓘ</span><span><strong>Prototype mode.</strong> Everything shown is sample data. OCR, account permissions, and document storage are not connected in this demo.</span></div>
+          <div class="stats">
+            <article class="card stat-card"><div class="stat-top"><span class="stat-label">Elector records</span><span class="stat-icon">♙</span></div><div class="stat-value" id="totalRecords">2,486</div><div class="stat-foot"><span class="good">↑ 184</span> <span>from last upload</span></div></article>
+            <article class="card stat-card"><div class="stat-top"><span class="stat-label">Documents processed</span><span class="stat-icon">▤</span></div><div class="stat-value" id="totalDocuments">18</div><div class="stat-foot"><span>Across 6 polling parts</span></div></article>
+            <article class="card stat-card"><div class="stat-top"><span class="stat-label">Awaiting verification</span><span class="stat-icon" style="color:#a76b21;background:#fff4e3">◷</span></div><div class="stat-value">12</div><div class="stat-foot"><span>Needs a human review</span></div></article>
+            <article class="card stat-card"><div class="stat-top"><span class="stat-label">Field confidence</span><span class="stat-icon">⌁</span></div><div class="stat-value">96.8%</div><div class="stat-foot"><span class="good">↑ 1.2%</span> <span>sample benchmark</span></div></article>
+          </div>
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-header"><div><div class="card-title">Digitisation pipeline</div><div class="card-subtitle">A page can contain multiple separate elector records.</div></div><button class="btn btn-small" data-go="documents">View documents</button></div>
+              <div class="pipeline">
+                <div class="pipeline-step"><div class="step-dot">✓</div><div class="step-copy"><div class="step-name">Document received</div><div class="step-detail">PDF retained with source page references</div></div><div class="step-state done">Complete</div></div>
+                <div class="step-line"></div>
+                <div class="pipeline-step"><div class="step-dot">✓</div><div class="step-copy"><div class="step-name">Page &amp; elector segmentation</div><div class="step-detail">Separate profile boxes detected per page</div></div><div class="step-state done">Complete</div></div>
+                <div class="step-line"></div>
+                <div class="pipeline-step"><div class="step-dot">✓</div><div class="step-copy"><div class="step-name">Field extraction</div><div class="step-detail">Names, serials, age, relationship &amp; source</div></div><div class="step-state done">Complete</div></div>
+                <div class="step-line"></div>
+                <div class="pipeline-step"><div class="step-dot" style="color:#a76b21;background:#fff8ed;border-color:#f0dfc4">4</div><div class="step-copy"><div class="step-name">Human verification</div><div class="step-detail">Review low-confidence fields before use</div></div><div class="step-state">12 to review</div></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-header"><div><div class="card-title">Review queue</div><div class="card-subtitle">Records that need a second look</div></div><button class="btn btn-quiet btn-small" data-go="review">Open queue →</button></div>
+              <div class="queue-list">
+                <div class="queue-item"><div class="queue-mark">!</div><div class="queue-copy"><div class="queue-title">Name confidence below 80%</div><div class="queue-meta">Part 014 · Page 08 · 4 records</div></div><span class="status review">Review</span></div>
+                <div class="queue-item"><div class="queue-mark">↔</div><div class="queue-copy"><div class="queue-title">Possible duplicate serial number</div><div class="queue-meta">Part 021 · Page 16 · 2 records</div></div><span class="status flagged">Check</span></div>
+                <div class="queue-item"><div class="queue-mark">Aa</div><div class="queue-copy"><div class="queue-title">Relative name needs confirmation</div><div class="queue-meta">Part 014 · Page 11 · 6 records</div></div><span class="status review">Review</span></div>
+              </div>
+              <div class="quality-row"><div class="quality-ring">96.8</div><div><div class="quality-label">Sample field confidence</div><div class="quality-meta">Based on fictional prototype records</div></div></div>
+            </article>
+          </div>
+          <div class="lower-grid">
+            <article class="card">
+              <div class="card-header"><div><div class="card-title">Recent activity</div><div class="card-subtitle">Updates in this demo workspace</div></div><button class="btn btn-quiet btn-small" data-go="audit">View audit trail →</button></div>
+              <div class="activity-list">
+                <div class="activity"><div class="activity-dot"></div><div><div class="activity-text"><strong>Demo roll · Part 014</strong> marked ready for verification</div><div class="activity-time">Today, 10:42 AM · Atharva Sawant</div></div></div>
+                <div class="activity"><div class="activity-dot" style="background:#d7a75b"></div><div><div class="activity-text">Record <strong>SR-014-108</strong> corrected in the sample review</div><div class="activity-time">Today, 9:18 AM · Atharva Sawant</div></div></div>
+                <div class="activity"><div class="activity-dot" style="background:#93a9bd"></div><div><div class="activity-text"><strong>Demo roll · Part 021</strong> added to the sample workspace</div><div class="activity-time">Yesterday, 4:06 PM · Atharva Sawant</div></div></div>
+              </div>
+            </article>
+            <article class="card">
+              <div class="card-header"><div><div class="card-title">Polling part summary</div><div class="card-subtitle">Sample constituency · Demo only</div></div><span class="status verified">6 parts</span></div>
+              <div class="booth-summary">
+                <div class="booth-line"><span>Part 014 · Community Hall</span><strong>486 records</strong></div>
+                <div class="booth-line"><span>Part 021 · North School</span><strong>412 records</strong></div>
+                <div class="booth-line"><span>Part 032 · Ward Office</span><strong>398 records</strong></div>
+                <div class="booth-line"><span>Other parts</span><strong>1,190 records</strong></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page" id="page-records">
+          <div class="page-heading"><div><div class="eyebrow">Search &amp; verify</div><h1>Elector database</h1><p class="subheading">Search individual sample records and trace each one to its source page.</p></div><button class="btn" id="exportCsv">↓ Export CSV</button></div>
+          <div class="banner"><span class="banner-icon">ⓘ</span><span><strong>Fictional sample records.</strong> This unofficial prototype report is not an official electoral roll or certified document.</span></div>
+          <div class="print-disclaimer">UNOFFICIAL COMPUTER-GENERATED PROTOTYPE REPORT — fictional sample data only; not an official electoral roll.</div>
+          <article class="card table-card">
+            <div class="card-header"><div><div class="card-title">All electors</div><div class="card-subtitle">Each elector is one independent record.</div></div><button class="btn btn-small" id="printRecords">▣ Print results</button></div>
+            <div class="toolbar">
+              <div class="search-wrap"><span class="search-symbol">⌕</span><input id="recordSearch" type="search" placeholder="Search name, EPIC, serial number…" aria-label="Search records"></div>
+              <select id="partFilter" aria-label="Filter by polling part"><option value="">All polling parts</option><option>Part 014</option><option>Part 021</option><option>Part 032</option></select>
+              <select id="statusFilter" aria-label="Filter by verification status"><option value="">All statuses</option><option>Verified</option><option>Needs review</option><option>Flagged</option></select>
+              <span class="record-count" id="recordCount">Showing 8 sample records</span>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>Elector</th><th>Serial / EPIC</th><th>Part / booth</th><th>Age / gender</th><th>Source</th><th>Verification</th></tr></thead>
+                <tbody id="recordRows"></tbody>
+              </table>
+            </div>
+            <div class="pagination"><span>Showing sample records · 1–8 of 2,486</span><div class="pagination-actions"><button aria-label="Previous page">‹</button><button class="selected">1</button><button id="nextPage">2</button><button>3</button><button aria-label="Next page">›</button></div></div>
+          </article>
+        </section>
+
+        <section class="page" id="page-upload">
+          <div class="page-heading"><div><div class="eyebrow">Document intake</div><h1>Upload electoral roll</h1><p class="subheading">Add a document to a polling part and keep its source metadata attached.</p></div></div>
+          <div class="banner"><span class="banner-icon">ⓘ</span><span><strong>Local demo only.</strong> File names are shown in this browser session; files are not sent, stored, or processed by an OCR engine.</span></div>
+          <div class="upload-grid">
+            <article class="card">
+              <div class="card-header"><div><div class="card-title">Add a roll document</div><div class="card-subtitle">Choose PDF or image pages from your device.</div></div><span class="status verified">Private session</span></div>
+              <div class="drop-zone" id="dropZone">
+                <div class="upload-symbol">↑</div><div class="drop-title">Drop files here to add to this demo</div><div class="drop-copy">or browse files from this device</div>
+                <button class="btn btn-primary btn-small" id="chooseFiles">Choose files</button>
+                <div class="file-hint">PDF, JPG or PNG · multiple files supported</div>
+                <input id="fileInput" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple hidden>
+              </div>
+              <div class="form-grid">
+                <div class="field"><label for="stateField">State</label><select id="stateField"><option>Maharashtra (demo)</option><option>Uttar Pradesh (demo)</option><option>Other</option></select></div>
+                <div class="field"><label for="districtField">District</label><input id="districtField" value="Sample district"></div>
+                <div class="field"><label for="constituencyField">Assembly constituency</label><input id="constituencyField" value="Demo constituency"></div>
+                <div class="field"><label for="partField">Electoral roll part</label><input id="partField" value="Part 014"></div>
+                <div class="field"><label for="boothField">Polling station / booth</label><input id="boothField" value="Community Hall (demo)"></div>
+                <div class="field"><label for="yearField">Roll year / revision</label><input id="yearField" value="2026 · sample"></div>
+                <div class="field full"><label for="typeField">Document type</label><select id="typeField"><option>Main roll</option><option>Supplement</option><option>Correction</option></select></div>
+              </div>
+              <div class="file-list" id="fileList"></div>
+              <div style="display:flex;justify-content:flex-end;gap:8px;padding:0 17px 17px"><button class="btn" id="clearFiles">Clear</button><button class="btn btn-primary" id="processFiles">Add to demo queue</button></div>
+            </article>
+            <div>
+              <article class="card note-card"><div class="note-icon">▤</div><h3>One page, many records</h3><p>Real rolls can contain 10–30 elector profiles per page. The production pipeline must segment each profile before extracting fields.</p></article>
+              <article class="card note-card"><div class="note-icon">⌕</div><h3>Review before relying on data</h3><p>OCR suggestions should never invent missing information. A person must verify uncertain fields against the original page.</p></article>
+              <article class="card note-card"><div class="note-icon">◈</div><h3>Keep source traceability</h3><p>Retain the document, page number and record reference together so extracted fields can be checked later.</p></article>
+            </div>
+          </div>
+        </section>
+
+        <section class="page" id="page-documents">
+          <div class="page-heading"><div><div class="eyebrow">Source library</div><h1>Documents</h1><p class="subheading">Sample documents, processing status, and source references.</p></div><button class="btn btn-primary" data-go="upload">＋ Add document</button></div>
+          <div class="banner"><span class="banner-icon">ⓘ</span><span>Documents listed here are fictional examples. Files selected in this prototype are not uploaded or persisted.</span></div>
+          <article class="card table-card"><div class="card-header"><div><div class="card-title">Electoral roll documents</div><div class="card-subtitle">Source metadata is kept alongside extracted record references.</div></div><select id="documentFilter" aria-label="Filter documents"><option>All documents</option><option>Processed</option><option>Needs review</option></select></div>
+            <div class="table-scroll"><table><thead><tr><th>Document</th><th>Part / booth</th><th>Year / type</th><th>Pages</th><th>Records</th><th>Status</th></tr></thead><tbody id="documentRows"></tbody></table></div>
+          </article>
+        </section>
+
+        <section class="page" id="page-review">
+          <div class="page-heading"><div><div class="eyebrow">Human verification</div><h1>OCR review queue</h1><p class="subheading">Compare extracted fields with their original page before marking reviewed.</p></div><button class="btn" id="nextReview">Next record →</button></div>
+          <div class="banner"><span class="banner-icon">ⓘ</span><span>This is a visual mock of the review workflow. It does not run OCR, change an official record, or save edits to a server.</span></div>
+          <div class="review-layout">
+            <article class="card"><div class="card-header"><div><div class="card-title">Source page · Part 014 · Page 08</div><div class="card-subtitle">Mock source preview · 3 sample profiles segmented</div></div><span class="status review">Needs review</span></div>
+              <div class="review-document"><div class="mock-page">
+                <div class="mock-page-heading"><strong>Electoral Roll · Sample Constituency</strong><span>PART NO. 014 · PAGE 08 · FICTIONAL DEMO</span></div>
+                <div class="mock-record"><span class="record-number">1</span><div class="mock-fields"><div class="mock-field"><span>Elector name</span><strong>Arjun Mehta</strong></div><div class="mock-field"><span>Serial no.</span><strong>108</strong></div><div class="mock-field"><span>Relative</span><strong>Ramesh Mehta</strong></div><div class="mock-field"><span>House no.</span><strong>12-A</strong></div></div><div class="mock-photo">♙</div></div>
+                <div class="mock-record low"><span class="record-number warn">2</span><div class="mock-fields"><div class="mock-field"><span>Elector name</span><strong id="mockName">Kavita Shah</strong></div><div class="mock-field"><span>Serial no.</span><strong>109</strong></div><div class="mock-field"><span>Relative</span><strong>Mahesh Shah</strong></div><div class="mock-field"><span>House no.</span><strong>12-B</strong></div></div><div class="mock-photo">♙</div></div>
+                <div class="mock-record"><span class="record-number">3</span><div class="mock-fields"><div class="mock-field"><span>Elector name</span><strong>Riya Kulkarni</strong></div><div class="mock-field"><span>Serial no.</span><strong>110</strong></div><div class="mock-field"><span>Relative</span><strong>Sunil Kulkarni</strong></div><div class="mock-field"><span>House no.</span><strong>13</strong></div></div><div class="mock-photo">♙</div></div>
+              </div></div>
+              <div class="card-header"><div><div class="card-title">Segmented profiles</div><div class="card-subtitle">Each box becomes a separate record linked to page 08.</div></div><span class="status verified">3 records</span></div>
+            </article>
+            <article class="card"><div class="card-header"><div><div class="card-title">Record SR-014-109</div><div class="card-subtitle">Profile 2 of 3 · page 08</div></div><span class="status review">78% confidence</span></div>
+              <div class="review-progress">Review queue · item 4 of 12<div class="progress-bar"><span></span></div></div>
+              <div class="review-form">
+                <div class="field" style="margin-bottom:11px"><label for="reviewName">Elector name · confidence 78%</label><input id="reviewName" value="Kavita Shah"></div>
+                <div class="field" style="margin-bottom:11px"><label for="reviewRelative">Relative name · confidence 94%</label><input id="reviewRelative" value="Mahesh Shah"></div>
+                <div class="field" style="margin-bottom:11px"><label>Serial number</label><input value="109" readonly></div>
+                <div class="field"><label>Source reference</label><input value="Demo roll · page 08 · box 2" readonly></div>
+              </div>
+              <div style="padding:0 15px 14px;color:#829094;font-size:9px;line-height:1.55">Only correct a field when you can verify it against the original source. Prototype edits are not saved.</div>
+              <div class="review-actions"><button class="btn" id="skipReview">Skip</button><button class="btn btn-primary" id="approveReview">Mark reviewed</button></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="page" id="page-reports">
+          <div class="page-heading"><div><div class="eyebrow">Exports &amp; print</div><h1>Print &amp; reports</h1><p class="subheading">Prepare filtered sample records for a clearly unofficial report.</p></div><button class="btn btn-primary" id="printReport">▣ Print report</button></div>
+          <div class="banner"><span class="banner-icon">ⓘ</span><span><strong>Unofficial prototype report.</strong> Never present generated reports as official or certified electoral rolls.</span></div>
+          <div class="report-grid">
+            <article class="card report-card"><div class="stat-label">Sample records in workspace</div><div class="report-number">2,486</div><div class="report-caption">fictional demo records</div></article>
+            <article class="card report-card"><div class="stat-label">Verified in sample set</div><div class="report-number">2,474</div><div class="report-caption">99.5% of displayed records</div></article>
+            <article class="card report-card"><div class="stat-label">Require human review</div><div class="report-number">12</div><div class="report-caption">not cleared for reliance</div></article>
+          </div>
+          <div class="dashboard-grid">
+            <article class="card"><div class="card-header"><div><div class="card-title">Records by polling part</div><div class="card-subtitle">Sample distribution · fictional data</div></div></div><div class="bar-chart"><div class="bar-col"><div class="bar" style="height:62%"></div>Part 014</div><div class="bar-col"><div class="bar" style="height:53%"></div>Part 021</div><div class="bar-col"><div class="bar current" style="height:47%"></div>Part 032</div><div class="bar-col"><div class="bar" style="height:79%"></div>Part 045</div><div class="bar-col"><div class="bar" style="height:68%"></div>Part 051</div><div class="bar-col"><div class="bar" style="height:43%"></div>Part 063</div></div><div style="padding:10px 18px 16px;color:#8c999b;font-size:9px">Records are split by source polling part for traceability.</div></article>
+            <article class="card"><div class="card-header"><div><div class="card-title">Build a print selection</div><div class="card-subtitle">Filters apply to the sample records.</div></div></div><div class="form-grid" style="padding-top:4px"><div class="field"><label>Polling part</label><select id="reportPart"><option>All parts</option><option>Part 014</option><option>Part 021</option><option>Part 032</option></select></div><div class="field"><label>Template</label><select><option>Structured data report</option><option>Booth / part summary</option><option>Verification queue</option></select></div><div class="field"><label>Serial range · from</label><input type="number" placeholder="1"></div><div class="field"><label>Serial range · to</label><input type="number" placeholder="100"></div><div class="field full"><label>Include</label><select><option>Verified records only</option><option>All records with status</option><option>Records needing review</option></select></div></div><div style="padding:0 17px 17px"><button class="btn" id="exportReport">↓ Download CSV</button></div></article>
+          </div>
+        </section>
+
+        <section class="page" id="page-audit">
+          <div class="page-heading"><div><div class="eyebrow">Accountability</div><h1>Verification &amp; audit</h1><p class="subheading">Review history shown here is illustrative and not persisted.</p></div></div>
+          <div class="banner"><span class="banner-icon">ⓘ</span><span>Production corrections should record the user, timestamp, original value, corrected value and reason.</span></div>
+          <article class="card table-card"><div class="card-header"><div><div class="card-title">Sample activity log</div><div class="card-subtitle">Fictional entries for interface demonstration.</div></div></div><div class="table-scroll"><table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Record / source</th><th>Result</th></tr></thead><tbody>
+            <tr><td>Today, 10:42 AM</td><td>Atharva Sawant</td><td>Marked document ready for review</td><td>Demo roll · Part 014</td><td><span class="status verified">Complete</span></td></tr>
+            <tr><td>Today, 9:18 AM</td><td>Atharva Sawant</td><td>Corrected sample name field</td><td>SR-014-108 · Page 08</td><td><span class="status verified">Reviewed</span></td></tr>
+            <tr><td>Yesterday, 4:06 PM</td><td>Atharva Sawant</td><td>Added document to demo workspace</td><td>Demo roll · Part 021</td><td><span class="status verified">Complete</span></td></tr>
+          </tbody></table></div></article>
+        </section>
+        <section class="page" id="page-settings">
+          <div class="page-heading"><div><div class="eyebrow">Workspace controls</div><h1>Settings</h1><p class="subheading">Prototype configuration and product notes.</p></div></div>
+          <div class="banner"><span class="banner-icon">ⓘ</span><span>Settings are illustrative. This prototype has no login, server, database, or multi-client access controls.</span></div>
+          <div class="dashboard-grid"><article class="card"><div class="card-header"><div><div class="card-title">Workspace details</div><div class="card-subtitle">Current demo workspace</div></div></div><div class="form-grid"><div class="field"><label>Workspace name</label><input value="Dhamm AI" readonly></div><div class="field"><label>Workspace type</label><input value="Electoral intelligence · demo" readonly></div><div class="field"><label>Default state</label><input value="Maharashtra (sample)" readonly></div><div class="field"><label>Default language</label><input value="English" readonly></div></div></article><article class="card note-card"><div class="note-icon">◈</div><h3>Production readiness</h3><p>Authentication, tenant isolation, consent and access controls, secure storage, audit persistence, and legal review are not implemented. Do not add real electoral or personal data to this mockup.</p></article></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="modal-backdrop" id="recordModal" role="dialog" aria-modal="true" aria-labelledby="modalName">
+    <article class="modal"><div class="modal-head"><div><div class="eyebrow">Sample record · source trace</div><div class="modal-title" id="modalName">Elector details</div></div><button class="modal-close" id="closeModal" aria-label="Close">×</button></div><div class="modal-body" id="modalContent"></div></article>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    const records = [
+      { name: "Arjun Mehta", relative: "Ramesh Mehta", serial: "108", epic: "DEMOA00108", part: "Part 014", booth: "Community Hall", age: 42, gender: "Male", page: 8, status: "Verified", house: "12-A", confidence: "98%" },
+      { name: "Kavita Shah", relative: "Mahesh Shah", serial: "109", epic: "DEMOA00109", part: "Part 014", booth: "Community Hall", age: 36, gender: "Female", page: 8, status: "Needs review", house: "12-B", confidence: "78%" },
+      { name: "Riya Kulkarni", relative: "Sunil Kulkarni", serial: "110", epic: "DEMOA00110", part: "Part 014", booth: "Community Hall", age: 29, gender: "Female", page: 8, status: "Verified", house: "13", confidence: "97%" },
+      { name: "Nikhil Desai", relative: "Prakash Desai", serial: "224", epic: "DEMOB00224", part: "Part 021", booth: "North School", age: 54, gender: "Male", page: 16, status: "Flagged", house: "7", confidence: "71%" },
+      { name: "Sana Khan", relative: "Imran Khan", serial: "225", epic: "DEMOB00225", part: "Part 021", booth: "North School", age: 31, gender: "Female", page: 16, status: "Verified", house: "7-A", confidence: "99%" },
+      { name: "Devika Rao", relative: "Mohan Rao", serial: "316", epic: "DEMOC00316", part: "Part 032", booth: "Ward Office", age: 63, gender: "Female", page: 22, status: "Needs review", house: "19", confidence: "82%" },
+      { name: "Ishaan Patil", relative: "Vijay Patil", serial: "317", epic: "DEMOC00317", part: "Part 032", booth: "Ward Office", age: 24, gender: "Male", page: 22, status: "Verified", house: "20", confidence: "96%" },
+      { name: "Mira Joshi", relative: "Anil Joshi", serial: "318", epic: "DEMOC00318", part: "Part 032", booth: "Ward Office", age: 47, gender: "Female", page: 22, status: "Verified", house: "20-A", confidence: "98%" }
+    ];
+    const documents = [
+      { name: "Demo electoral roll · Part 014.pdf", part: "Part 014 · Community Hall", year: "2026 · Main roll", pages: 42, records: 486, status: "Processed" },
+      { name: "Demo electoral roll · Part 021.pdf", part: "Part 021 · North School", year: "2026 · Main roll", pages: 38, records: 412, status: "Needs review" },
+      { name: "Demo electoral roll · Part 032.pdf", part: "Part 032 · Ward Office", year: "2026 · Main roll", pages: 35, records: 398, status: "Processed" },
+      { name: "Demo supplement · Part 014.pdf", part: "Part 014 · Community Hall", year: "2026 · Supplement", pages: 4, records: 26, status: "Processed" },
+      { name: "Demo electoral roll · Part 045.pdf", part: "Part 045 · Library Hall", year: "2026 · Main roll", pages: 40, records: 425, status: "Processed" }
+    ];
+    const pageNames = { dashboard: "Dashboard", upload: "Upload electoral roll", documents: "Documents", review: "OCR review", records: "Elector database", reports: "Print & reports", audit: "Verification & audit", settings: "Settings" };
+    const esc = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
+    let activeReview = 0;
+    let selectedFiles = [];
+    let toastTimer;
+
+    function renderRecords() {
+      const query = document.getElementById("recordSearch").value.trim().toLowerCase();
+      const part = document.getElementById("partFilter").value;
+      const status = document.getElementById("statusFilter").value;
+      const matched = records.filter(record => {
+        const text = `${record.name} ${record.relative} ${record.serial} ${record.epic} ${record.part} ${record.booth}`.toLowerCase();
+        return (!query || text.includes(query)) && (!part || record.part === part) && (!status || record.status === status);
+      });
+      document.getElementById("recordCount").textContent = `Showing ${matched.length} of ${records.length} sample records`;
+      document.getElementById("recordRows").innerHTML = matched.length ? matched.map(record => {
+        const statusClass = record.status === "Verified" ? "verified" : record.status === "Flagged" ? "flagged" : "review";
+        const initials = record.name.split(" ").map(part => part[0]).slice(0, 2).join("");
+        return `<tr data-serial="${esc(record.serial)}"><td><div class="person-cell"><div class="person-initials">${esc(initials)}</div><div><div class="person-name">${esc(record.name)}</div><div class="person-detail">Relative: ${esc(record.relative)}</div></div></div></td><td><div>${esc(record.serial)}</div><div class="person-detail mono">${esc(record.epic)}</div></td><td><div>${esc(record.part)}</div><div class="person-detail">${esc(record.booth)}</div></td><td>${record.age} · ${esc(record.gender)}</td><td><div class="mono">Page ${record.page} · Box ${records.indexOf(record) + 1}</div><div class="person-detail">Demo roll · 2026</div></td><td><span class="status ${statusClass}">${esc(record.status)}</span></td></tr>`;
+      }).join("") : `<tr><td colspan="6"><div class="empty">No sample records match these filters.</div></td></tr>`;
+    }
+
+    function renderDocuments() {
+      const filter = document.getElementById("documentFilter").value;
+      const visible = documents.filter(doc => filter === "All documents" || doc.status === filter);
+      document.getElementById("documentRows").innerHTML = visible.map(doc => `<tr><td><div class="person-cell"><div class="file-icon">PDF</div><div><div class="person-name">${esc(doc.name)}</div><div class="person-detail">Fictional demo source</div></div></div></td><td>${esc(doc.part)}</td><td>${esc(doc.year)}</td><td>${doc.pages}</td><td>${doc.records.toLocaleString()}</td><td><span class="status ${doc.status === "Processed" ? "verified" : "review"}">${esc(doc.status)}</span></td></tr>`).join("");
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+    }
+
+    function goTo(page) {
+      if (!pageNames[page]) return;
+      document.querySelectorAll(".page").forEach(section => section.classList.toggle("active", section.id === `page-${page}`));
+      document.querySelectorAll(".nav-item[data-page]").forEach(item => item.classList.toggle("active", item.dataset.page === page));
+      document.getElementById("breadcrumb").textContent = pageNames[page];
+      document.getElementById("sidebar").classList.remove("open");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (page === "records") renderRecords();
+      if (page === "documents") renderDocuments();
+    }
+
+    function openRecord(record) {
+      const statusClass = record.status === "Verified" ? "verified" : record.status === "Flagged" ? "flagged" : "review";
+      document.getElementById("modalName").textContent = record.name;
+      document.getElementById("modalContent").innerHTML = `<div style="margin-bottom:15px"><span class="status ${statusClass}">${esc(record.status)}</span><span style="margin-left:8px;color:#879497;font-size:10px">Fictional prototype record · ${esc(record.confidence)} field confidence</span></div><div class="detail-grid"><div class="detail-item"><span>Serial number</span><strong>${esc(record.serial)}</strong></div><div class="detail-item"><span>EPIC number · synthetic</span><strong class="mono">${esc(record.epic)}</strong></div><div class="detail-item"><span>Elector name</span><strong>${esc(record.name)}</strong></div><div class="detail-item"><span>Relative name</span><strong>${esc(record.relative)}</strong></div><div class="detail-item"><span>Age / gender</span><strong>${record.age} · ${esc(record.gender)}</strong></div><div class="detail-item"><span>House number</span><strong>${esc(record.house)}</strong></div><div class="detail-item"><span>Polling part</span><strong>${esc(record.part)}</strong></div><div class="detail-item"><span>Polling station</span><strong>${esc(record.booth)}</strong></div><div class="detail-item"><span>Source document</span><strong>Demo roll · 2026</strong></div><div class="detail-item"><span>Source location</span><strong>Page ${record.page} · Box ${records.indexOf(record) + 1}</strong></div></div><div style="margin-top:16px;padding:10px;border-radius:7px;background:#f7f9f8;color:#738185;font-size:9px;line-height:1.5">Sample-only profile. In a production system, corrections should be verified against the retained source page and saved to an audit history.</div>`;
+      document.getElementById("recordModal").classList.add("open");
+    }
+
+    function updateFiles(files) {
+      const valid = Array.from(files).filter(file => /\.(pdf|jpe?g|png)$/i.test(file.name));
+      const rejected = files.length - valid.length;
+      selectedFiles = [...selectedFiles, ...valid].filter((file, index, list) => list.findIndex(item => item.name === file.name && item.size === file.size) === index);
+      document.getElementById("fileList").innerHTML = selectedFiles.map(file => `<div class="file-row"><div class="file-icon">${/\.pdf$/i.test(file.name) ? "PDF" : "IMG"}</div><div class="file-copy"><div class="file-name">${esc(file.name)}</div><div class="file-size">${(file.size / 1024 / 1024).toFixed(2)} MB · selected locally</div></div><span class="file-status">Ready</span></div>`).join("");
+      if (rejected) showToast(`${rejected} unsupported file${rejected === 1 ? "" : "s"} skipped. Choose PDF, JPG, or PNG.`);
+      else if (valid.length) showToast(`${valid.length} file${valid.length === 1 ? "" : "s"} selected locally. Nothing was uploaded.`);
+    }
+
+    function exportCsv() {
+      const headers = ["Name", "Relative", "Serial", "Synthetic EPIC", "Part", "Booth", "Age", "Gender", "Source page", "Verification"];
+      const rows = [...document.querySelectorAll("#recordRows tr[data-serial]")].map(row => records.find(record => record.serial === row.dataset.serial)).filter(Boolean);
+      const csv = [headers, ...rows.map(record => [record.name, record.relative, record.serial, record.epic, record.part, record.booth, record.age, record.gender, record.page, record.status])].map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "erims-demo-sample-records.csv";
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded a CSV of the currently visible fictional records.");
+    }
+
+    document.querySelectorAll("[data-page]").forEach(button => button.addEventListener("click", () => goTo(button.dataset.page)));
+    document.querySelectorAll("[data-go]").forEach(button => button.addEventListener("click", () => goTo(button.dataset.go)));
+    ["recordSearch", "partFilter", "statusFilter"].forEach(id => document.getElementById(id).addEventListener(id === "recordSearch" ? "input" : "change", renderRecords));
+    document.getElementById("documentFilter").addEventListener("change", renderDocuments);
+    document.getElementById("recordRows").addEventListener("click", event => {
+      const row = event.target.closest("tr[data-serial]");
+      if (row) openRecord(records.find(record => record.serial === row.dataset.serial));
+    });
+    document.getElementById("closeModal").addEventListener("click", () => document.getElementById("recordModal").classList.remove("open"));
+    document.getElementById("recordModal").addEventListener("click", event => {
+      if (event.target.id === "recordModal") event.currentTarget.classList.remove("open");
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") document.getElementById("recordModal").classList.remove("open");
+    });
+    document.getElementById("exportCsv").addEventListener("click", exportCsv);
+    document.getElementById("exportReport").addEventListener("click", exportCsv);
+    document.getElementById("printRecords").addEventListener("click", () => window.print());
+    document.getElementById("printReport").addEventListener("click", () => { goTo("records"); setTimeout(() => window.print(), 80); });
+    document.getElementById("chooseFiles").addEventListener("click", () => document.getElementById("fileInput").click());
+    document.getElementById("fileInput").addEventListener("change", event => updateFiles(event.target.files));
+    document.getElementById("dropZone").addEventListener("dragover", event => { event.preventDefault(); event.currentTarget.classList.add("dragover"); });
+    document.getElementById("dropZone").addEventListener("dragleave", event => event.currentTarget.classList.remove("dragover"));
+    document.getElementById("dropZone").addEventListener("drop", event => {
+      event.preventDefault();
+      event.currentTarget.classList.remove("dragover");
+      updateFiles(event.dataTransfer.files);
+    });
+    document.getElementById("clearFiles").addEventListener("click", () => {
+      selectedFiles = [];
+      document.getElementById("fileList").innerHTML = "";
+      document.getElementById("fileInput").value = "";
+      showToast("Selected files cleared from this session.");
+    });
+    document.getElementById("processFiles").addEventListener("click", () => {
+      if (!selectedFiles.length) return showToast("Choose a sample document first.");
+      const part = document.getElementById("partField").value.trim() || "Unassigned part";
+      selectedFiles.forEach(file => documents.unshift({ name: file.name, part: `${part} · local selection`, year: `${document.getElementById("yearField").value} · ${document.getElementById("typeField").value}`, pages: "—", records: "—", status: "Needs review" }));
+      document.getElementById("totalDocuments").textContent = String(18 + documents.filter(doc => doc.part.includes("local selection")).length);
+      selectedFiles = [];
+      document.getElementById("fileList").innerHTML = "";
+      document.getElementById("fileInput").value = "";
+      showToast("Added to the visual demo queue only. No OCR was run.");
+      goTo("documents");
+      renderDocuments();
+    });
+    document.getElementById("approveReview").addEventListener("click", () => showToast("Prototype only: review action was not saved."));
+    document.getElementById("skipReview").addEventListener("click", () => showToast("Skipped in the visual prototype; queue state is unchanged."));
+    document.getElementById("nextReview").addEventListener("click", () => {
+      activeReview = (activeReview + 1) % 3;
+      document.getElementById("reviewName").value = ["Kavita Shah", "Kavita Saha", "Kavita Shah"][activeReview];
+      document.getElementById("mockName").textContent = document.getElementById("reviewName").value;
+      showToast(`Showing sample profile ${activeReview + 1} of 3.`);
+    });
+    document.getElementById("helpButton").addEventListener("click", () => showToast("ERIMS local prototype · use the sidebar to explore the demo workflows."));
+    document.getElementById("workspaceButton").addEventListener("click", () => showToast("Dhamm AI is the ERIMS demo workspace."));
+    document.getElementById("menuButton").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
+    document.getElementById("nextPage").addEventListener("click", () => showToast("Pagination is illustrative; only 8 fictional sample records are available."));
+
+    renderRecords();
+    renderDocuments();
+  </script>
+</body>
+</html>
